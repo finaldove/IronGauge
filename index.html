@@ -776,7 +776,7 @@ function makeDefaultPlan(){ return []; }
 
 /* ============================== STORAGE ============================== */
 const K = { w:"il.workoutLog", f:"il.foodLog", b:"il.weightLog", p:"il.trainingPlan", cf:"il.customFoods", ce:"il.customExercises", pr:"il.profile", mp:"il.mealPlan", mpl:"il.mealPlans", meta:"il.meta" };
-const APP_VERSION = "v61";
+const APP_VERSION = "v63";
 const GOOGLE_CLIENT_ID = "623652689059-l7um37s7moqhnlonnt0boja11agjiuf4.apps.googleusercontent.com";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const DRIVE_KEEP = 5;
@@ -973,6 +973,12 @@ const App = {
     items.forEach(it=>{ const f=resolveFood(it.name); if(!f) return; const x=it.amount/f.q;
       state.flog.push({ id:uid(), date:state.viewDate, meal:meal, name:f.n, amount:it.amount, unit:f.u, p:f.p*x, c:f.c*x, f:f.f*x, s:f.s*x, sa:f.sa*x, k:f.k*x }); });
     save(K.f,state.flog); toast("Logged "+meal); render(); },
+  logPlanItem(key,idx){ const meal={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",snack:"Snack"}[key];
+    const items=state.mealPlan && state.mealPlan.meals[key]; if(!items||!items[idx]) return;
+    const it=items[idx]; const f=resolveFood(it.name); if(!f){ toast("Can't find "+it.name); return; }
+    const x=it.amount/f.q;
+    state.flog.push({ id:uid(), date:state.viewDate, meal:meal, name:f.n, amount:it.amount, unit:f.u, p:f.p*x, c:f.c*x, f:f.f*x, s:f.s*x, sa:f.sa*x, k:f.k*x });
+    save(K.f,state.flog); toast("Logged "+f.n); render(); },
 
   /* ---- TRAIN ---- */
   liftDays(){ return state.plan.filter(d=>d.type==="lift"); },
@@ -1706,7 +1712,7 @@ function mealPlanPanel(){
       +'<div class="row2"><button class="btn small" style="width:100%" onclick="App.openMealPrefs()">Generate</button>'
       +'<button class="btn small ghost" style="width:100%;color:var(--text)" onclick="App.buildOwnPlan()">Build your own</button></div></section>';
   }
-  return lib + expander('plan','Meal plan', state.planEdit?'Editing — tap to collapse':'Tap to view, edit & log', mealPlanCard);
+  return lib + expander('plan','Meal plan', state.planEdit?'Editing — tap to collapse':'Tap to view, edit & log', mealPlanCard, true);
 }
 function mealPlanCard(){
   const mp=state.mealPlan;
@@ -1724,7 +1730,10 @@ function mealPlanCard(){
           +'<button class="x" onclick="App.removePlanFood(\''+key+'\','+idx+')">×</button></div></div>';
       }
       return '<div class="item" style="padding:7px 11px"><div class="min0"><div class="truncate" style="font-size:13px">'+esc(it.name)+(f?'':' <span style="color:var(--red);font-size:11px">· not in this app</span>')+'</div></div>'
-        +'<div class="mono" style="font-size:12px;color:'+(f?'var(--gold)':'var(--red)')+';white-space:nowrap">'+r1(it.amount)+' '+(f?esc(f.u):'?')+'</div></div>';
+        +'<div style="display:flex;align-items:center;gap:8px;white-space:nowrap">'
+        +'<div class="mono" style="font-size:12px;color:'+(f?'var(--gold)':'var(--red)')+'">'+r1(it.amount)+' '+(f?esc(f.u):'?')+'</div>'
+        +(f?'<button class="x" title="Log just this item" style="color:var(--gold);border-color:var(--gold)" onclick="App.logPlanItem(\''+key+'\','+idx+')">＋</button>':'')
+        +'</div></div>';
     }).join("");
     let addRow="";
     if(edit && state.planNewFood && state.planNewFood.meal===key){
@@ -1774,13 +1783,16 @@ function macroBar(label, eaten, target, limit){
     + '<div class="gauge-val"><b>'+Math.round(eaten)+'</b><span class="t"> / '+target+(limit?" max":"")+'</span></div></div>'
     + '<div class="gauge"><div class="gfill '+cls+'" style="width:'+pct+'%"></div></div></div>';
 }
-function expander(key, title, subtitle, contentFn){
+function expander(key, title, subtitle, contentFn, highlight){
   const open=!!state.expand[key];
+  const titleColor = highlight ? 'var(--gold)' : 'var(--text)';
+  const arrowColor = highlight ? 'var(--gold)' : 'var(--teal)';
+  const borderStyle = highlight ? ';border-color:var(--gold)' : '';
   return '<div>'
-    +'<button class="card" style="display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:12px 14px" onclick="App.toggleExpand(\''+key+'\')">'
-      +'<div class="min0"><div style="font-weight:700;font-size:14px;color:var(--text)">'+esc(title)+'</div>'
+    +'<button class="card" style="display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:12px 14px'+borderStyle+'" onclick="App.toggleExpand(\''+key+'\')">'
+      +'<div class="min0"><div style="font-weight:700;font-size:14px;color:'+titleColor+'">'+esc(title)+'</div>'
       +(subtitle?'<div class="note-muted truncate" style="margin-top:2px">'+esc(subtitle)+'</div>':'')+'</div>'
-      +'<span style="font-size:16px;color:var(--teal);padding-left:8px">'+(open?'▾':'▸')+'</span></button>'
+      +'<span style="font-size:16px;color:'+arrowColor+';padding-left:8px">'+(open?'▾':'▸')+'</span></button>'
     +(open?'<div style="margin-top:8px">'+contentFn()+'</div>':'')
     +'</div>';
 }
