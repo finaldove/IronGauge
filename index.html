@@ -850,7 +850,7 @@ function makeDefaultPlan(){ return []; }
 
 /* ============================== STORAGE ============================== */
 const K = { w:"il.workoutLog", f:"il.foodLog", b:"il.weightLog", p:"il.trainingPlan", cf:"il.customFoods", ce:"il.customExercises", pr:"il.profile", mp:"il.mealPlan", mpl:"il.mealPlans", mpref:"il.mealPrefs", meta:"il.meta" };
-const APP_VERSION = "v70";
+const APP_VERSION = "v71";
 const GOOGLE_CLIENT_ID = "623652689059-l7um37s7moqhnlonnt0boja11agjiuf4.apps.googleusercontent.com";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const DRIVE_KEEP = 5;
@@ -1097,13 +1097,13 @@ const App = {
   logPlanMeal(key){ const meal={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",snack:"Snack"}[key];
     const items=state.mealPlan && state.mealPlan.meals[key]; if(!items||!items.length){ toast("Nothing to log"); return; }
     items.forEach(it=>{ const f=resolveFood(it.name); if(!f) return; const x=it.amount/f.q;
-      state.flog.push({ id:uid(), date:state.viewDate, meal:meal, name:f.n, amount:it.amount, unit:f.u, p:f.p*x, c:f.c*x, f:f.f*x, s:f.s*x, sa:f.sa*x, k:f.k*x }); });
+      state.flog.push({ id:uid(), date:state.viewDate, meal:meal, name:f.n, amount:it.amount, unit:f.u, p:f.p*x, c:f.c*x, f:f.f*x, s:f.s*x, sa:f.sa*x, k:f.k*x, na:(f.na||0)*x }); });
     save(K.f,state.flog); toast("Logged "+meal); render(); },
   logPlanItem(key,idx){ const meal={breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",snack:"Snack"}[key];
     const items=state.mealPlan && state.mealPlan.meals[key]; if(!items||!items[idx]) return;
     const it=items[idx]; const f=resolveFood(it.name); if(!f){ toast("Can't find "+it.name); return; }
     const x=it.amount/f.q;
-    state.flog.push({ id:uid(), date:state.viewDate, meal:meal, name:f.n, amount:it.amount, unit:f.u, p:f.p*x, c:f.c*x, f:f.f*x, s:f.s*x, sa:f.sa*x, k:f.k*x });
+    state.flog.push({ id:uid(), date:state.viewDate, meal:meal, name:f.n, amount:it.amount, unit:f.u, p:f.p*x, c:f.c*x, f:f.f*x, s:f.s*x, sa:f.sa*x, k:f.k*x, na:(f.na||0)*x });
     save(K.f,state.flog); toast("Logged "+f.n); render(); },
 
   /* ---- TRAIN ---- */
